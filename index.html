@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Month end</title>
+<meta name="description" content="A bleak comedy strategy game about selling cars in the last four days of the month, with your own rent overdue.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%231f3fd6' d='M4 6h24L16 28z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..110,400..800&family=Nanum+Pen+Script&display=swap">
+<style>
+/* the interface is dealership paperwork: form stock, black type, hairline rules, one ballpoint pen */
+:root{color-scheme:light;--ink:#15171b;--pen:#1f3fd6;--mut:#5c626b;--rule:#d5d8dc;--soft:#f3f4f6;--bad:#a8231c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#fff;color:var(--ink);font:450 16px/1.45 Archivo,"Helvetica Neue",Arial,sans-serif;overflow:hidden}
+#app{height:100%;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) clamp(330px,34vw,500px)}
+h1,h2,h3,p{margin:0}
+h1,h2{font-weight:720;font-stretch:88%;font-size:32px;line-height:1.08;letter-spacing:-.012em}
+h1{font-size:46px}
+h3{font-size:17px;font-weight:680}
+/* top line */
+#hud{grid-column:1/-1;display:flex;align-items:stretch;border-bottom:1px solid var(--ink);padding-left:20px;min-height:60px;z-index:3;background:#fff}
+#hud>div{padding:9px 20px 9px 0;margin-right:20px;border-right:1px solid var(--rule);display:grid;align-content:center}
+#hud>.name{border:0;font-weight:700;font-stretch:88%;font-size:20px}
+#hud small{font-size:13px;color:var(--mut);line-height:1.25}
+#hud b{font-weight:660;font-size:17px;line-height:1.25;white-space:nowrap;font-variant-numeric:tabular-nums}
+#hud .m{flex:0 1 104px;border:0;margin-right:4px}
+.bar{display:block;height:4px;background:#dfe2e6;margin-top:7px}
+.bar i{display:block;height:100%;background:var(--ink);transition:width .5s}
+.bar i.low{background:var(--bad)}
+#mute{margin-left:auto;width:60px;display:grid;place-items:center;background:none;color:var(--ink);border:0;border-left:1px solid var(--rule);cursor:pointer}
+#mute:hover{background:var(--soft)}
+/* scene */
+#scene{position:relative;overflow:hidden;background:linear-gradient(#8fa3b3,#cfd6da 55%,#6b6d70 55%)}
+#back,#back canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#wait{position:absolute;inset:auto 0 50%;text-align:center;color:#15171b;font-weight:600}
+#stage{position:absolute;inset:0}
+.up{position:absolute;bottom:4%;height:62%;width:110px;transform:translateX(-50%);border:0;background:none;padding:0;cursor:pointer}
+.up>span{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);background:rgba(16,18,22,.86);color:#fff;padding:5px 11px 8px;min-width:92px;font:600 15px/1.3 Archivo,sans-serif;white-space:nowrap;text-align:left}
+.up .bar{background:rgba(255,255,255,.28);height:3px;margin-top:5px}.up .bar i{background:#fff}.up .bar i.low{background:#ff8a7e}
+.up:hover>span{background:var(--pen)}
+.say{position:absolute;inset:auto 0 0;padding:90px clamp(16px,5%,56px) 26px;background:linear-gradient(transparent,rgba(8,10,14,.5) 45%,rgba(8,10,14,.82));color:#fff;font-size:clamp(18px,1.7vw,23px);font-weight:500;line-height:1.36;text-wrap:pretty}
+.say span{display:block;max-width:34em}
+.say b{display:block;font-size:15px;font-weight:600;color:#c4ccd6;margin-bottom:3px}
+#toast{position:absolute;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;font-size:15px;opacity:0;transition:opacity .25s;z-index:4;width:max-content;max-width:90%;pointer-events:none}
+#toast.on{opacity:1}
+/* the form */
+#panel{overflow-y:auto;background:#fff;padding:26px 26px 30px;border-left:1px solid var(--ink);outline:0}
+#panel h1+p,#panel h2+p{margin-top:8px}
+.warn{color:var(--bad);font-weight:600;margin-top:10px}
+.acts{margin-top:18px;border-top:1px solid var(--ink)}
+.acts+.acts{margin-top:14px;border-top-color:var(--rule)}
+button.b{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;align-items:center;width:100%;min-height:52px;padding:10px 2px;font:600 16px/1.3 Archivo,sans-serif;text-align:left;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--rule);cursor:pointer;transition:background .12s,padding .12s}
+button.b small{grid-column:1;font-weight:450;font-size:14.5px;color:var(--mut);line-height:1.35}
+button.b time{grid-column:2;grid-row:1/span 2;font-weight:500;font-size:14.5px;color:var(--mut);white-space:nowrap}
+button.b:hover{background:var(--soft);padding-inline:12px 10px}
+button.b.go{background:var(--ink);color:#fff;padding-inline:16px 14px;border-color:var(--ink)}
+button.b.go+.go{border-top:1px solid #fff}
+button.b.go small,button.b.go time{color:#c3c8cf}
+button.b.go:hover{background:var(--pen);border-color:var(--pen)}button.b.go:hover small,button.b.go:hover time{color:#fff}
+button.b:disabled{color:#8b9099;cursor:default;background:none;padding-inline:2px}button.b:disabled small,button.b:disabled time{color:#8b9099}
+:focus-visible{outline:3px solid var(--pen);outline-offset:-3px}
+/* what you know about them */
+.know{border-top:5px solid var(--ink);padding-top:10px;margin-bottom:22px}
+.know header{display:grid;grid-template-columns:auto minmax(90px,150px);justify-content:space-between;align-items:center;gap:16px;margin-bottom:8px}
+.know header small{font-size:13px;color:var(--mut)}.know .bar{margin-top:3px}
+dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0;border:1px solid var(--rule);border-width:1px 0 0 1px}
+dl div{padding:6px 10px 8px;border:1px solid var(--rule);border-width:0 1px 1px 0}
+dt{font-size:13px;color:var(--mut)}dd{margin:0;font-weight:560;font-size:15.5px;line-height:1.3}dd.no{color:#9aa0a8;font-weight:450}
+/* stock list */
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.top button.b{width:auto;flex:none;white-space:nowrap;border:1px solid var(--ink);padding-inline:14px;min-height:44px}
+.cars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--rule);border-block:1px solid var(--rule);margin-top:18px}
+.cars button{font:450 13.5px/1.3 Archivo,sans-serif;color:var(--mut);text-align:left;background:#fff;border:0;padding:4px 10px 9px;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
+.cars button:hover{background:var(--soft)}
+.cars img{flex:1 1 0;min-height:0;width:100%;object-fit:contain;display:block}.cars button>*{flex:none}.cars button>img{flex:1 1 0}
+.cars strong{display:block;font-weight:660;font-size:16px;color:var(--ink);line-height:1.25}
+.cars b{display:block;font-weight:500;font-size:16px;color:var(--ink);margin-bottom:3px}
+.cars em{font-style:normal;color:var(--bad);font-weight:560}
+/* four-square, filled in by hand */
+.sq{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--ink)}
+.sq div{padding:7px 12px 4px;min-height:84px}
+.sq div:nth-child(odd){border-right:1px solid var(--ink)}.sq div:nth-child(-n+2){border-bottom:1px solid var(--ink)}
+.sq small{font-size:13px;color:var(--mut);display:block;line-height:1.25}
+.sq span{font-size:25px;font-weight:660;font-variant-numeric:tabular-nums;display:block;margin-top:6px}
+.sq span.pen,.pen{font:400 46px/1 "Nanum Pen Script",cursive;color:var(--pen);margin:0;letter-spacing:.01em}
+.sq span.pen.none{font-size:32px;color:#8b9099;padding-top:8px}
+.sl{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:12px;align-items:center;margin-top:14px}
+.sl button{height:44px;border:1px solid var(--ink);background:#fff;font:500 22px/1 Archivo,sans-serif;color:var(--ink);cursor:pointer}.sl button:hover{background:var(--soft)}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:44px;background:none;margin:0;cursor:pointer}
+input::-webkit-slider-runnable-track{height:2px;background:var(--ink)}input::-moz-range-track{height:2px;background:var(--ink)}
+input::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:30px;margin-top:-14px;background:var(--pen);border:0}input::-moz-range-thumb{width:14px;height:30px;background:var(--pen);border:0;border-radius:0}
+.fine{font-size:14px;color:var(--mut);margin-top:4px}
+/* rules and pay stub */
+.how{margin:22px 0 0;padding:0;list-style:none;border-top:1px solid var(--rule)}.how li{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--rule);font-size:15.5px;line-height:1.4}.how b{font-weight:660}
+.stub{border-top:5px solid var(--ink);margin-top:24px;padding-top:10px}
+.stub p{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--rule);font-variant-numeric:tabular-nums}
+.stub p:last-child{border-bottom:0;border-top:2px solid var(--ink);align-items:center;font-weight:680;font-size:18px}
+.stub .bad{color:var(--bad)}
+/* secondary choices, two abreast */
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
+.two button.b{display:block;padding-block:7px}.two span{display:block}.two small,.two time{display:inline}.two time{margin-right:7px}
+button.b.howb{display:none}.howon #panel>:not(h1,.how,.howb){display:none}.howon#app .how{display:block}#app.howon button.b.howb{display:grid}
+/* the stock sheet takes most of the window */
+#app.pick{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+.pick #panel{display:flex;flex-direction:column;overflow:hidden;max-height:none;padding-bottom:0}
+.pick .know{border:0;padding:0;margin:0}.pick .know header,.pick .know .warn{display:none}.pick dl{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pick .cars{flex:1;min-height:0;margin-top:14px;border-bottom:0}
+.cars button[hidden]{display:none}
+.pg{display:none;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;border-top:1px solid var(--ink);font-size:14.5px;color:var(--mut)}.pg.on{display:grid}
+.pg button{height:46px;border:0;background:none;font:600 15px Archivo,sans-serif;color:var(--ink);text-align:left;cursor:pointer}.pg button:last-child{text-align:right}.pg button:disabled{color:#9aa0a8}
+/* side by side but narrow */
+@media(max-width:900px){#hud{padding-left:14px}#hud>div{padding-right:12px;margin-right:12px}#hud .m{padding-right:0;margin-right:6px}#mute{width:48px}}
+@media(max-height:560px){#hud{min-height:46px}#hud>div{padding-block:4px}.say{padding:40px 16px 12px;font-size:16px;line-height:1.32}}
+/* stacked */
+@media(max-aspect-ratio:1/1),(max-width:639px){
+ #app,#app.pick{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
+ #panel{border-left:0;border-top:1px solid var(--ink);max-height:var(--cap,56vh);padding:18px max(18px,calc(50% - 330px)) 20px}
+ .pick #panel{height:var(--cap)}
+ .say{padding:60px 18px 16px;font-size:18px}
+}
+@media(max-width:639px){
+ h1{font-size:36px}h2{font-size:26px}
+ #hud{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 48px;padding:7px 0 8px 14px;gap:5px 12px;min-height:0}
+ #hud>div,#hud .m{padding:0;margin:0;border:0}#hud .day{grid-column:span 2}#hud>.name{grid-column:span 4;min-height:34px}#hud .m{order:2}#hud .bar{margin-top:3px}
+ #mute{grid-column:5;grid-row:1/span 2;width:48px;margin:-7px 0 -8px}
+ #panel{padding:14px 14px 16px}
+ .say{font-size:17px;line-height:1.33;padding:50px 14px 13px}.up>span{font-size:14px;min-width:80px;padding:4px 8px 7px}
+ .how li{grid-template-columns:88px minmax(0,1fr)}
+}
+/* fitPage() adds these one at a time until the page fits its window */
+.f1 #panel{padding-block:14px 12px}.f1 h2{font-size:26px}.f1 h1{font-size:36px}
+.f1 .acts{margin-top:11px}.f1 .acts+.acts{margin-top:8px}.f1 button.b{min-height:46px;padding-block:6px}.f1 .top{margin-bottom:10px}
+.f1 .know{margin-bottom:12px;padding-top:7px;border-top-width:3px}.f1 dl div{padding:3px 9px 4px}.f1 .know .warn{margin-top:6px}
+.f1 .sq div{min-height:62px;padding:4px 11px 2px}.f1 .sq span{font-size:22px;margin-top:3px}.f1 .sq span.pen,.f1 .pen{font-size:36px;margin:0}.f1 .sq span.pen.none{font-size:26px;padding-top:4px}.f1 .sl{margin-top:7px}.f1 .fine{margin-top:0}
+.f1 .how{margin-top:13px}.f1 .how li{padding:6px 0;font-size:14.5px;line-height:1.32}.f1 .stub{margin-top:13px;padding-top:6px;border-top-width:3px}.f1 .stub p{padding:3px 0}
+.f2 .know dl{display:flex;flex-wrap:wrap;gap:0 16px;border:0}.f2 .know dl div{border:0;padding:0}.f2 .know dt,.f2 .know dd.no{display:none}.f2 .know dd{font-size:14.5px}
+.f2 .know{margin-bottom:9px}.f2 .know header{margin-bottom:3px}.f2 .know .warn{margin-top:2px}
+.f2 .minor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px}.f2 .minor button.b{display:block;padding-block:4px;font-size:15px;line-height:1.25}.f2 .minor span{display:block}.f2 .minor small,.f2 .minor time{display:inline;font-size:13.5px}.f2 .minor time{margin-right:6px}
+.f2 .fine.opt{display:none}.f2 .how{display:none}#app.f2 button.b.howb{display:grid}.f2 .how.on{display:block}.f2 h2+p,.f2 h1+p{font-size:15px;line-height:1.38}
+.f3 #panel{padding-block:9px 8px}.f3 h2{font-size:21px}.f3 h1{font-size:28px}.f3 button.b{min-height:44px;padding-block:3px}.f3 .acts{margin-top:7px}.f3 .acts+.acts{margin-top:0}.f3 .top{margin-bottom:6px}
+.f3 .sq{grid-template-columns:repeat(4,auto)}.f3 .sq div{min-height:0;padding:3px 8px 0;border-bottom:0;border-right:1px solid var(--ink)}.f3 .sq div:last-child{border-right:0}.f3 .sq small{white-space:nowrap}.f3 .sq small i{display:none}.f3 .sq span{font-size:19px}.f3 .sq span.pen{font-size:30px}.f3 .sq span.pen.none{font-size:21px}
+.f3 .minor small{display:none}.f3 .stub{margin-top:7px}.f3 .stub p{padding:1px 0;font-size:14.5px;line-height:1.35}.f3 .stub h3{display:none}.f3 .sl{margin-top:3px}
+.f3 .know{padding-top:4px;margin-bottom:6px}
+@media(min-aspect-ratio:1/1) and (min-width:640px){#app.f3:not(.pick){grid-template-columns:minmax(0,1fr) 56%}.f3 .minor{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.f4 .know .warn{display:none}.f4 .know{display:flex;flex-wrap:wrap;gap:0 18px;align-items:center;border-top-width:2px;margin-bottom:4px}.f4 .know header{margin:0;gap:12px}
+.f4 #panel{padding-block:6px 4px}.f4 .sq span{font-size:17px}.f4 .sq span.pen{font-size:26px;margin-top:0}.f4 .sq div{padding-inline:6px}.f4 #panel h2+p,.f4 #panel h1+p{margin-top:3px;font-size:14.5px;line-height:1.32}.f4 .acts{margin-top:4px}.f4 .go small{display:none}.f4 button.b{font-size:15px;line-height:1.2}
+@media(min-aspect-ratio:1/1) and (min-width:640px){#app.f4:not(.pick){grid-template-columns:minmax(0,1fr) 68%}.f4 #hud{min-height:40px}.f4 #hud>div{padding-block:1px}
+ .f4 .stub{display:grid;grid-template-columns:1fr 1fr;column-gap:20px;margin-top:4px;padding-top:2px;border-top-width:2px}.f4 .stub p:last-child{border-top:0;font-size:15px}.f4 .stub .pen{font-size:26px}.f4 .how{margin-top:6px}.f4 .how li{padding:4px 0}
+ .f4 .sl{float:left;width:56%;margin-top:4px}.f4 .sl~.acts:not(.minor){margin-left:59%}.f4 .sl~.minor{clear:both}
+ .f4 .acts:not(.minor):has(.b+.b){display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.f4 button.b.go+.go{border-top:0;border-left:1px solid #fff}}
+.cars.rows button{display:grid;grid-template-columns:76px auto minmax(0,1fr);column-gap:10px;align-content:center;align-items:baseline;padding:3px 6px}.cars.rows button[hidden]{display:none}
+.rows img{grid-row:1/4;align-self:center;height:auto}.rows strong,.rows strong~span:nth-child(4){grid-column:2/-1}.rows b{grid-row:3;margin:0;font-size:14.5px}.rows button>:last-child{grid-row:3;grid-column:3}
+button.b:not(:has(small))>time{grid-row:1}#hud small{white-space:nowrap}#hud>div:not(.m){flex:none}
+/* on small windows the stock sheet takes over completely */
+@media(max-width:639px),(max-height:440px){#app.pick{grid-template:auto 0 minmax(0,1fr)/minmax(0,1fr)}.pick #panel{max-height:none;height:auto;border:0}.pick #scene{visibility:hidden}.pick #hud{border-bottom-width:1px}}
+@media(max-width:370px){#hud{gap:5px 6px;padding-left:12px;grid-template-columns:repeat(4,minmax(0,1fr)) 44px}#mute{width:44px}#hud small{font-stretch:85%}}
+@media(max-width:350px){#hud b{font-size:15px}#hud{gap:4px 8px;padding-left:10px}#hud small{letter-spacing:-.01em}#panel{padding-inline:10px}.f3 .sq div{padding-inline:4px!important}.f3 .sq span{font-size:16px!important}.f3 .sq span.pen{font-size:24px!important}.f3 .sq small{font-stretch:85%}}
+.say.sm{font-size:15px;line-height:1.3;padding:26px 14px 9px}.say.sm b{font-size:13.5px;margin-bottom:0}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body>
+<div id="app">
+<header id="hud"><div class="name">Lou Fontaine Motors</div></header>
+<main id="scene"><div id="back"><p id="wait">Turning on the lights</p></div><div id="stage"></div><div id="toast" role="status"></div></main>
+<section id="panel" tabindex="-1" aria-label="Your move"><h2>Turning on the lights</h2><p>All four hundred of them.</p></section>
+</div>
+<script>
+{
+/* ---------- content ---------- */
+const TYPE={sedan:'sedan',suv:'SUV',truck:'truck',van:'minivan',coupe:'sports coupe',hatch:'hatchback'};
+const TAG={awd:'all-wheel drive',mpg:'great mileage',tow:'serious towing',seats:'three rows',fast:'very quick',tech:'big screens',low:'low miles'};
+// name, type, sticker, cost, tags, days on lot, colour, flaw
+const CARS=[
+['Meridian LX','sedan',27900,25000,['mpg','tech'],22,'#35527a'],
+['Meridian Sport','sedan',33400,29700,['awd','tech'],41,'#d9dadb'],
+['Meridian Grand','sedan',52900,45900,['tech','fast'],102,'#17181c'],
+['Ridgeback','suv',38900,34700,['awd','tow'],18,'#3b4f4a'],
+['Ridgeback Trail','suv',44500,39300,['awd','tow'],63,'#8c5a35'],
+['Ridgeback Family','suv',41900,37200,['seats','awd'],27,'#5a1f2c'],
+['Packmule','truck',46900,41400,['tow','awd'],12,'#8e1c1c'],
+['Packmule Work','truck',34200,30700,['tow','low'],74,'#e6e6e3'],
+['Cul-de-Sac','van',39800,35300,['seats','tech'],35,'#8395a5'],
+['Parsnip','hatch',21400,19200,['mpg','low'],9,'#b99a3e'],
+['Parsnip Electric','hatch',31900,28200,['mpg','tech'],91,'#a9b8b9'],
+['Vandal','coupe',42800,37500,['fast','tech'],88,'#a8260f'],
+["Used '19 Meridian",'sedan',15900,12900,['low','mpg'],47,'#8d9197'],
+["Used '17 Cul-de-Sac",'van',13800,10900,['seats'],55,'#9a8468','There is a french fry in the dash vent. It has been there for two owners. It cannot be reached.'],
+["Used '18 Packmule",'truck',25500,21300,['tow','awd'],39,'#26364f','The history report lists a "minor collision (barn)." The barn is no longer standing.'],
+["Used '16 Vandal",'coupe',19900,16200,['fast'],66,'#2f2a4c','Someone had been living in it. We vacuumed twice. They left a very nice note.'],
+["Used '20 Ridgeback",'suv',24900,21100,['awd','low'],31,'#4d5638','With the heat on, it smells of ferret. More than one ferret.'],
+["Used '15 Parsnip",'hatch',8900,6600,['mpg'],80,'#7f3b46','The passenger window works on Tuesdays.'],
+].map(([n,ty,p,c,tags,days,col,flaw])=>({n,ty,p,c,tags,days,col,flaw}));
+
+// k: which character in people/ plays them
+const C=[
+{n:'Ray',d:'Fishing vest, circling the trucks, kicking tires',o:"Just looking.",use:"I haul a boat. Nineteen footer. She's called Second Mortgage.",cur:"Truck that couldn't pull the boat up the ramp. We both watched it roll back in.",bud:"I could go forty-eight if it's the right one. The boat eats first.",who:"Just me and the boat.",w:['truck','suv'],tag:'tow',B:48000,pt:120,tm:1,k:'ray'},
+{n:'Denise',d:'Keys out, staring down a minivan',o:"I have eleven minutes before preschool lets out.",use:"Three kids, a cello, and whatever is on the floor.",cur:"A sedan. They can all reach each other. It's a war.",bud:"Forty-two, tops, and I mean tops. I've got daycare and a cello rental.",who:"I decide. My husband found out about the last car from the driveway.",w:['van','suv'],tag:'seats',B:42500,pt:55,tm:1.25,k:'denise'},
+{n:'Tyler',d:'Nineteen, pretending the Vandal is already his',o:"Yo, what does that one do zero to sixty?",use:"Vibes, mostly. The planet's got, what, thirty years?",cur:"My mom's crossover. It's beige. I'm not a beige person.",bud:"I get paid Friday.",who:"My mom's my co-signer. She doesn't know I'm here.",w:['coupe'],tag:'fast',B:0,kick:1,pt:90,tm:.8,k:'tyler'},
+{n:'Mr. Okafor',d:'Pressed suit. Has a folder with printed tabs',o:"Good morning. I have prepared a spreadsheet.",use:"Commuting. Fifty-one miles each way. I have calculated what fraction of my life that is. It is in tab two.",cur:"A sedan with 214,000 miles, serviced on schedule. I would like the same, but quieter.",bud:"Twenty-nine thousand. Tab four explains why. Tab five is just sad.",who:"The spreadsheet and I are aligned.",w:['sedan','hatch'],tag:'mpg',B:29000,pt:110,tm:1.1,k:'okafor'},
+{n:'Earl',d:'Work shirt, old cap. Dale is ignoring him',o:"Your fella over there looked at my boots and told me the used ones are out back.",use:"Church, the bank, and driving my wife somewhere nice for once.",cur:"A tractor, mainly.",bud:"Oh, whatever it costs. I sold the north field.",who:"She told me not to come home in another truck.",w:['sedan'],tag:'tech',B:56000,pt:80,tm:.7,k:'earl'},
+{n:'Priya',d:'Dark suit, checking the time every nine seconds',o:"My lease is up tomorrow. I ignored the letters. I ignore most things now.",use:"Driving to a job I could do from home, so someone can watch me do it.",cur:"A leased hatchback. I went over the miles by a lot. Like, a lot.",bud:"Around thirty-two. I'll be paying it off until I'm dead, so make it a nice color.",who:"Just me. Can we do this quickly?",w:['hatch','sedan'],tag:'tech',B:32500,pt:60,tm:1.15,k:'priya'},
+{n:'Gerald',d:'Strolling. Has eaten two of the free hot dogs, alone',o:"What a day! What a lot! What's this one?",use:"Oh, I don't drive much.",cur:"I took the bus. Lovely bus.",bud:"Ha! Wouldn't that be something.",who:"My wife is at the mattress store next door. It's been going out of business since March, so it could be hours.",w:['sedan'],tag:'low',B:0,kick:1,pt:140,tm:.6,k:'gerald'},
+{n:'Marisol',d:'Hard hat still on, measuring a truck bed',o:"Will four sheets of drywall lie flat in that?",use:"I run a renovation crew. It has to work for a living.",cur:"A van with no reverse. You plan your day around it.",bud:"Thirty-five, if the last client's check clears.",who:"It's my company. I'm the whole meeting.",w:['truck'],tag:'tow',B:35500,pt:95,tm:1,k:'marisol'},
+{n:'Kev',d:'Standing very close to the cheap ones',o:"Is it true you guys check your credit just for walking in?",use:"Getting to the job I start Monday.",cur:"Nothing. It got repossessed. I'm being upfront.",bud:"Maybe nine? My credit's rough. Like, gravel rough.",who:"Just me.",w:['hatch','sedan'],tag:'mpg',B:9800,cr:1,pt:100,tm:.8,k:'kev'},
+{n:'Barb',d:'Tweed jacket, competitor\'s quote, no mercy',o:"The place across town will do it for less. I have it in writing.",use:"Driving to visit my sister. She lives up a mountain on purpose.",cur:"One that slid down the mountain.",bud:"I don't share numbers with salespeople. But not a penny over thirty-nine.",who:"Me. And my sister, who's never wrong, just ask her.",w:['suv','sedan'],tag:'awd',B:39000,pt:85,tm:1.4,k:'barb'},
+{n:'The Hendersons\' dad',s:'Phil',d:'Khaki shorts in October, whistling',o:"Beautiful machine. Beautiful. Does it come in van?",use:"Road trips. Six of us and a dog who gets carsick.",cur:"A minivan. I miss her already. She's in the parking lot, smoking.",bud:"We said forty. I heard forty-one.",who:"My wife Pam makes the call. Always has. Works great.",w:['van','suv'],tag:'seats',B:41000,sp:'Pam',pt:110,tm:.8,k:'phil'},
+{n:'Jo',d:'Leather jacket, eyeing anything red',o:"I sold the motorcycle. I promised someone I'd be sensible.",use:"Sunday mornings. Empty roads. You know.",cur:"Four hundred pounds of bad decisions. I loved it.",bud:"Forty-three. Sensible is a spectrum.",who:"I promised a doctor. She's not coming.",w:['coupe'],tag:'fast',B:43500,pt:90,tm:.9,k:'jo'},
+{n:'Walt and the oxygen tank',s:'Walt',d:'His good blazer. Has bought here since 1974',o:"I knew Lou's father. He was cheap too.",use:"Pharmacy, diner, home. One of these days, just the first two.",cur:"A Meridian. Before that, a Meridian. You see the pattern.",bud:"Sixteen thousand. In 1974 that was a house.",who:"My daughter Linda handles the paperwork now.",w:['sedan'],tag:'low',B:16500,sp:'Linda',pt:130,tm:.9,k:'walt'},
+{n:'Coach Bell',d:'Track jacket, clipped stride, already disappointed',o:"Talk to me. What've you got? Let's go, let's go.",use:"Fourteen hockey bags. I never want to smell them up front again.",cur:"An SUV that has absorbed a decade of hockey. It's in the seats. It's in me.",bud:"Forty-five and we're in overtime.",who:"I call the plays.",w:['suv','truck'],tag:'tow',B:45500,pt:65,tm:1.2,k:'bell'},
+{n:'Simone',d:'Reading every line of a window sticker',o:"What's a 'market convenience package' and why is it $900? Convenient for whom?",use:"I drive to a trailhead every weekend. The last half mile is a rumor.",cur:"A hatchback. It lives in a ditch now, spiritually.",bud:"Twenty-five. I read the reports. I read all the reports.",who:"Just me and the internet.",w:['suv'],tag:'awd',B:25300,pt:100,tm:1.1,k:'simone'},
+{n:'Dev and Mina\'s mom',s:'Anita',d:'With a teenager who is hiding behind a truck',o:"It is his first car. It should be slow.",use:"School. Work. Nowhere else, ever.",cur:"He drives mine. The seat is always wrong now.",bud:"Nine, maybe nine and a half. He is paying me back until he is forty.",who:"His father has opinions. His name is Sunil and he will need to hear it from me.",w:['hatch','sedan'],tag:'mpg',B:9600,sp:'Sunil',pt:85,tm:1,k:'anita'},
+{n:'Curtis',d:'Open blazer, says "bro" to a hatchback',o:"I flip houses. I know how this works, so let's skip the dance.",use:"Clients see what you pull up in. Perception, bro.",cur:"A lease. Don't put that in the notes.",bud:"Fifty-three. Money isn't the issue. My credit had a moment, though. A long moment.",who:"I'm the decision maker. It's on my card.",w:['sedan','coupe'],tag:'fast',B:53500,cr:1,pt:70,tm:1.3,k:'curtis'},
+{n:'Lucille',d:'Good tweed suit. Has never once been rushed',o:"Speak up, dear, and don't call me young lady.",use:"Bingo. I drive the girls. There are six girls.",cur:"A sedan. Dorothy has been riding on a hip.",bud:"Fourteen thousand, cash. It's in the bag. Don't look at the bag.",who:"I buried two husbands. I decide.",w:['van'],tag:'seats',B:14200,pt:90,tm:1.1,k:'lucille'},
+{n:'Marcus',d:'Asking the electric one questions directly',o:"What's the real range? Not the brochure range. The February range.",use:"Eight miles to work. I just want to never see a gas station again.",cur:"A hybrid. I got a taste of it and now I'm a monster.",bud:"Thirty-two and a half after I complain a bit.",who:"My husband says buy it or stop talking about it.",w:['hatch','sedan'],tag:'tech',B:32500,pt:105,tm:.9,k:'marcus'},
+{n:'Travis',d:'Red plaid and a beanie, lying under a truck',o:"Don't mind me. Checking for barn damage.",use:"Hunting land. Forty acres of mud with a gate.",cur:"An older Packmule. It has seen things.",bud:"Twenty-six. I sold the good rifle.",who:"Shelby has to sign off. She's at work till six.",w:['truck'],tag:'awd',B:26000,sp:'Shelby',pt:100,tm:1,k:'travis'},
+{n:'Nadia',d:'New in town, dressed for a different climate',o:"I moved here yesterday. Is this what the weather does?",use:"Snow. I hear there's snow. I'm from Tucson.",cur:"A convertible. Please don't laugh.",bud:"Thirty-four. The movers took the rest.",who:"Just me. I know literally no one here.",w:['sedan','suv'],tag:'awd',B:34200,pt:75,tm:.9,k:'nadia'},
+{n:'Officer Dunn',d:'Says he is off duty. The vest disagrees',o:"I'm going to need you to tell me your best price. Calmly.",use:"Something fast that I'm not required to write a report about.",cur:"The cruiser, all day. Then a beige thing. It hurts.",bud:"Twenty. I looked it up.",who:"I'm authorized.",w:['coupe'],tag:'fast',B:20300,pt:80,tm:1.2,k:'dunn'},
+];
+const LOU='lou',DALE='dale',RHONDA='rhonda',YOU='you';
+
+const DAYS=[
+{d:'Wed 28',h:"Four days left",x:"Ten cars in four days or no bonus. Corporate says we're a family, which is why they've cut the dental. Also, some of these cars have been here longer than the last three salesmen.",m:'Today: $300 bonus for selling any car over 60 days on the lot.',arr:[0,45,150,260,390]},
+{d:'Thu 29',h:"Rain, and a wellness email",x:"Corporate sent an email about the rain. It says every customer is a gift. Move the gifts along, please. They get sadder when they're wet.",m:'Today: customers lose patience faster on the lot, but each one is a bit more willing to buy.',arr:[0,80,180,300,420]},
+{d:'Fri 30',h:"Truck weekend",x:"The factory is taking a thousand off every truck and SUV. It isn't kindness, they built too many. I ordered balloons so nobody thinks about it.",m:'Today: truck and SUV buyers will pay up to $1,000 more.',arr:[0,40,130,240,340,440]},
+{d:'Sat 31',h:"Last day of the month",x:"Everybody sells today. On Monday the number goes back to zero and none of this will have happened. It's Halloween. I came as a man whose job depends on this.",m:'Today: Lou will let cars go for $500 less than usual.',arr:[0,30,90,170,260,350,440]}];
+
+const EV=[
+{w:'lou',n:'Lou',x:"Your buyer's truck is parked behind ten other cars. Whoever parked them is a genius or an enemy.",c:[
+ ["Move all ten yourself",'25 min',s=>(pass(25),"Ten cars, ten different seat positions. Done. Your knees have notes.")],
+ ["Pay the lot kid to do it",'$20, 8 min',s=>(pass(8),S.charge+=20,"He does it in eight minutes, one-handed, on a phone call.")]]},
+{w:{n:'Angry service customer',k:'angry'},x:"I came in for an $89 oil change. This says eleven hundred and forty dollars. Your sign says 'family.'",c:[
+ ["\"That's the service desk's problem.\"",'0 min',s=>(csi(-5),"True. She writes your name down anyway.")],
+ ["Walk her over and stay with her",'15 min',s=>(pass(15),csi(5),"It was a typo. A thousand-dollar typo that somehow only ever goes one way. She calls you a saint. The service manager calls you something else.")]]},
+{w:'dale',n:'Dale',x:"Hey, that last one of yours? I said hi to them in the parking lot in August. So that's half mine.",ok:()=>S.last>0,c:[
+ ["Split it to keep the peace",()=>'Lose '+$(Math.round(S.last/2)),s=>{const h=Math.round(S.last/2);S.charge+=h;S.last=0;en(6);return "Dale fist-bumps you. You feel nothing. It's peaceful."}],
+ ["Take it to Lou",'10 min, uses some of Lou\'s goodwill',s=>{pass(10);lou(-1);S.last=0;return "Lou checks the log. Dale was on vacation in August. You keep it all."}]]},
+{w:'lou',n:'Lou',x:"The tube man collapsed at work. Have him upright in twenty minutes. That's the policy for everyone.",c:[
+ ["Fix the fan with duct tape",'20 min',s=>(pass(20),lou(1),en(3),"He rises, grinning, arms wide, going nowhere. You look at each other for a while.")],
+ ["Dance by the road yourself",'10 min, costs dignity',s=>{pass(10);en(-12);const c=extra();return c?`It works. ${nm(c)} pulls in, mostly out of concern.`:"Nobody stops, but several people slow down."}]]},
+{w:{n:'Last month\'s buyer',k:'buyer'},x:"Hi! Love the car. The Bluetooth says it's connected to 'Dale's Boat.' Can you help?",c:[
+ ["Sit in the car and pair it",'30 min',s=>(pass(30),csi(6),"You also set her clock, delete nine phones and find her sunglasses. Five stars.")],
+ ["Hand her the 600-page manual",'0 min',s=>(csi(-4),"She takes it the way you'd take a baby from a stranger.")]]},
+{w:'lou',n:'Lou',x:"The system says you've logged three follow-up calls this month. The system would like forty. The system doesn't sleep and can't see why you do.",c:[
+ ["Actually make the calls",'35 min',s=>{pass(35);en(-6);lou(1);const c=extra();return c?`Thirty-one voicemails, one wrong number, and ${nm(c)}, who's coming right over.`:"Forty voicemails. You now know your own number is hard to say."}],
+ ["Log forty calls to the pizza place",'2 min',s=>{pass(2);if(Math.random()<.5){lou(-2);return "Lou calls one back. Lou is now holding a large pepperoni and your file."}return "Nobody checks. The pizza place wishes you well."}]]},
+{w:{n:'Survey call',k:'survey'},x:"I gave you a nine out of ten on the survey! Nine is great, right?",c:[
+ ["Explain that nine counts as failing",'5 min',s=>{pass(5);if(Math.random()<.6){csi(5);return "\"That's insane,\" she says, correctly, and changes it to a ten."}csi(-4);return "\"That's insane,\" she says, correctly, and changes it to a six."}],
+ ["\"Nine is wonderful. Thank you.\"",'0 min',s=>(csi(-2),en(5),"The factory sends you a sad email. But you meant it, and that felt nice.")]]},
+{w:'rhonda',n:'Rhonda from finance',x:"The printer's jammed, and it's the only one that prints contracts. It can smell the end of the month. It can smell me.",c:[
+ ["Take the printer apart",'20 min',s=>(pass(20),en(-3),S.fin=(S.fin||0)+1,"You remove a paper clip and half a credit application from 2011. Rhonda owes you one: finance pays you a little more now.")],
+ ["\"Have you tried turning it off?\"",'5 min',s=>{pass(5);if(Math.random()<.4)return "It works. You are briefly a god.";en(-8);return "She has. She'd like you to leave."}]]},
+{w:{n:'Small child',k:'kid'},x:"I locked myself in the red one! I live here now! It's better than out there! I'm HONKING it!",c:[
+ ["Negotiate through the glass",'15 min',s=>(pass(15),csi(3),en(-3),"The child opens at two lollipops. You settle at three. Toughest close of the week.")],
+ ["Go find the parents",'8 min',s=>{pass(8);en(-8);return "They're in the showroom, enjoying the quiet. The honking continues as you search. It continues in your dreams."}]]},
+{w:'lou',n:'Lou',x:"There's a mandatory webinar on preventing burnout. It's during lunch. It's during every lunch.",c:[
+ ["Attend with your camera off",'20 min',s=>(pass(20),lou(1),en(-4),"You learn to breathe in for four counts and out for four. A slide explains that breathing is not billable.")],
+ ["Pay the lot kid to attend as you",'$60',s=>(S.charge+=60,lou(2),"He gets a certificate with your name on it. It's the first award you've won here.")]]},
+{w:'dale',n:'Dale',x:"Hey, there's a dog living in the parts department. HR says it can't stay because it isn't on the payroll. I've been feeding it your lunch.",c:[
+ ["Give the dog the other half too",'0 min',s=>(en(-6),csi(4),"The dog sits by the door all afternoon and people line up to pet it. It's the best closer on the floor. It also gets no health insurance.")],
+ ["Ask around for an owner",'15 min',s=>(pass(15),en(8),"No owner. You name it Invoice. It's the first thing here that's been glad to see you.")]]},
+{w:'dale',n:'Dale',x:"Battery's dead on the whole front row. Somebody left the doors open overnight for the smell. Wasn't me. It's never anyone, here.",c:[
+ ["Jump them one at a time",'25 min',s=>(pass(25),lou(1),"Every car starts. Every radio is on full volume. It's all Dale's station.")],
+ ["Leave it and hope",'0 min',s=>{if(Math.random()<.5)return "Nobody notices. Hope is a strategy after all.";csi(-3);lou(-1);return "The next customer turns a key and gets a click. Lou hears the click from his office."}]]},
+];
+
+const NIGHT=[
+['sleep',"Go home and dream about work","Start tomorrow with far more energy"],
+['study',"Read brochures until the words mean nothing","Customers pay a little more when the car really suits them"],
+['lou',"Buy Lou a drink and let him cry into it","Lou says yes to more price cuts"],
+['listen',"Practice sincerity in the mirror","Questions no longer wear on people's patience"],
+['fin',"Listen to Rhonda from finance describe her divorce","Paperwork is faster and pays you more"],
+['old',"Text old customers as if you remember them","One extra customer tomorrow, already in a good mood"],
+];
+const SAY={
+far:["I can read, you know. That number is a joke.","For that? It loses a fifth of it when I blink.","I've seen the invoice online. Try again.","Does that include therapy?"],
+mid:["That's more than I had in mind.","Hmm. No. But I'm still standing here.","You can do better than that and we both know it.","My face does this when a number is too big."],
+near:["Oh, we're close. Really close.","So close. Give me one reason.","I'd almost say yes to that.","A little less and I'll stop making this face."],
+walk:["I'm going to think about it. In a different building.","You know what? No. Good day.","I'll take the bus. The bus never asks how my day is going.","I need some air, and a different dealership."],
+yes:["Okay. Okay! Let's do it.","You've got a deal. Where do I sign?","Done. Seventy-two payments. I feel sick. Is that normal?","Sold. Don't make it weird."],
+steal:["Wait, really? Yes. Quick, before you change your mind.","Yes! I had so much more yelling prepared."]};
+
+/* ---------- state ---------- */
+const $=n=>(n<0?'-':'')+'$'+Math.abs(Math.round(n)).toLocaleString('en-US'),R=a=>a[Math.random()*a.length|0],cl=(v,a,b)=>Math.max(a,Math.min(b,v)),el=i=>document.getElementById(i);
+const KEY='month-end-1',RENT=6000;let S,best=0,toastT;
+const nm=i=>C[i].s||C[i].n;
+const fresh=()=>({ph:'title',day:0,t:0,sold:0,comm:0,spiff:0,back:0,charge:0,en:80,csi:82,lou:3,dale:0,gone:[],up:[],q:[],pool:shuf(C.map((_,i)=>i)),perks:[],fin:0,ev:0,evs:shuf(EV.map((_,i)=>i)),risk:[],last:0,today:{s:0,m:0,d:0},news:'',deal:null,lunch:0,log:[],mute:0,v:3});
+function shuf(a){for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+const csi=n=>{S.csi=cl(S.csi+n,0,100)},en=n=>{S.en=cl(S.en+n,0,100)},lou=n=>{S.lou=cl(S.lou+n,0,5)};
+const clock=t=>{const m=540+t,h=Math.floor(m/60);return `${(h+11)%12+1}:${String(m%60).padStart(2,'0')} ${h<12?'am':'pm'}`};
+const END=600;
+function join(o){S.up.push({w:C[o.i].pt*(o.bb?1.4:1),max:C[o.i].pt*(o.bb?1.4:1),x:[0,1,2].find(x=>!S.up.some(u=>u.x==x)),...o})}
+function extra(){if(S.up.length>2||!S.pool.length)return null;const i=S.pool.shift();join({i,hi:8});return i}
+function pass(m){S.t+=m;const f=S.day==1?1.35:1;
+ S.up=S.up.filter(u=>{if((u.w-=m*f)>0)return 1;const sold=!C[u.i].kick&&Math.random()<.6;if(sold){S.dale++;S.today.d++}S.news=sold?`Dale got to ${nm(u.i)} first and sold a car.`:`${nm(u.i)} got tired of waiting and left.`;toast(S.news)});
+ while(S.q.length&&S.q[0].at<=S.t&&S.up.length<3&&S.t<END-20){const q=S.q.shift();let i=q.i;if(i==null)i=S.pool.shift();if(i!=null)join({...q,i})}}
+function toast(x){const t=el('toast');t.textContent=x;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),3600)}
+let ac;function beep(...ns){if(S.mute)return;try{ac=ac||new (window.AudioContext||webkitAudioContext)();ns.forEach(([f,d,t='triangle',l=.18],i)=>{const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+d;o.type=t;o.frequency.value=f;g.gain.setValueAtTime(.12,s);g.gain.exponentialRampToValueAtTime(.001,s+l);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+l)})}catch(e){}}
+const bell=()=>beep([1568,0,'sine',1.2],[2093,.02,'sine',1],[1568,.35,'sine',1.4],[2637,.37,'sine',1]),sad=()=>beep([311,0,'triangle',.25],[262,.22,'triangle',.4]);
+function party(){V&&V.party()}
+
+/* ---------- deal rules ---------- */
+function fit(c,u){const k=c.w.indexOf(u.ty);return (k==0?1:k>0?.65:0)+(u.tags.includes(c.tag)?.5:0)}
+function worth(D){const c=C[D.i],u=CARS[D.car];if(c.kick)return 0;const f=fit(c,u);
+ let k=.793+.1*f+(D.drove?(f>.9?.03:f>.6?.01:-.02):0)+(D.mgr?.015:0)+(S.perks.includes('study')&&f>1?.02:0)+(S.day==1?.015:0)+(D.told?.005:0);
+ let v=u.p*k,b=c.B;if(S.day==2&&(u.ty=='truck'||u.ty=='suv')){v+=1000;b+=1000}if(D.mats){v+=400;b+=250}return Math.min(v,b)}
+const floor=D=>Math.ceil((CARS[D.car].c+300-(S.day==3?500:0)-(D.cut||0))/100)*100;
+const gross=(D,p)=>p-CARS[D.car].c-(D.mats?150:0);
+const cut=(D,p)=>Math.max(150,Math.round(gross(D,p)*.25));
+const old=D=>S.day==0&&CARS[D.car].days>60?300:0;
+function mood(D,n){D.mood=cl(D.mood+n,0,100);return D.mood>0}
+function finish(D,line,out,good){D.step='done';D.say=line;D.out=out;D.good=good;D.off=good?0:1;if(!good)sad()}
+function walk(D,line){en(-7);if(D.mood<=0)csi(-2);finish(D,line||R(SAY.walk),`${nm(D.i)} left without a car.`,0)}
+function agree(D,p){const c=C[D.i];D.price=p;D.mood=cl(D.mood+15,0,100);
+ if(c.sp&&!D.ask.includes('who')&&!D.bb){D.step='spouse';D.say=`I love it. I just need to run it by ${c.sp} first.`;return}
+ D.step='fin';D.say=(c.sp&&!D.bb?`${c.sp} is on speaker and says yes. `:'')+(D.steal?R(SAY.steal):R(SAY.yes))}
+function sell(D,how){const c=C[D.i],pal=S.perks.includes('fin');let min=how?60:40;if(pal)min-=12;
+ if(c.cr&&!D.ask.includes('bud')){pass(min);if(Math.random()<(pal?.3:.6)){en(-10);S.deal.step='done';return finish(D,"They said no? Yeah. I should have mentioned my credit.","The bank turned the loan down. If you'd asked about money first, you could have lined up a lender.",0)}}
+ else pass(min+(c.cr?10:0));
+ const back=(how?70:50+Math.random()*280|0)+(pal?70:0)+S.fin*40,com=cut(D,D.price),sp=old(D);csi(how?2:Math.random()<.6?-5:0);csi(D.mood>65?2:D.mood<30?-4:0);
+ S.comm+=com;S.back+=back;S.spiff+=sp;S.sold++;S.today.s++;S.last=com;S.today.m+=com+back+sp;S.gone.push(D.car);en(5);
+ if(D.hid)S.risk.push({n:nm(D.i),com,car:D.car});
+ const mini=com<=150;finish(D,how?"That was almost honest. I didn't know they let you do that here.":"Rhonda sold me something called paint insurance. I don't know what I signed. Anyway, thank you!",`Sold the ${CARS[D.car].n} for ${$(D.price)}. You made ${$(com+back+sp)}: ${$(com)} commission${mini?' (the minimum)':''}, ${$(back)} from finance${sp?`, ${$(sp)} old-stock bonus`:''}.`,1);bell();party()}
+
+/* ---------- actions ---------- */
+const A={
+ new(){const m=S.mute;S=fresh();S.mute=m;S.ph='morning';setup()},
+ cont(){const s=load();if(s)S=s},
+ mute(){S.mute=S.mute?0:1},
+ open(){S.ph='lot';S.t=0;pass(0)},
+ greet(x){const k=S.up.findIndex(u=>u.x==x),u=S.up.splice(k,1)[0],c=C[u.i];S.met=(S.met||0)+1;
+  S.ph='deal';S.deal={i:u.i,mood:cl(32+S.en*.3+(u.hi||0)-(1-u.w/u.max)*22,15,95),ask:[],step:'talk',say:u.w/u.max<.35?`Oh, now someone works here. ${c.o}`:c.o,car:null,bid:0,n:0};
+  if(u.bb){const D=S.deal;Object.assign(D,{bb:1,car:u.car,price:u.price,ask:['use','cur','bud','who'],hid:u.hid,told:u.told});if(S.gone.includes(u.car)){D.car=null;D.bb=0;D.say="I'm back! Where's my car? You sold my car?";mood(D,-15)}else{D.step='fin';D.say=`${c.sp||'Everyone'} said yes. I'm back, and I'm buying it.`}}},
+ q(k){const D=S.deal;D.ask.push(k);pass(8);D.say=C[D.i][k];if(!S.perks.includes('listen'))mood(D,-4*C[D.i].tm);if(D.mood<=0)walk(D)},
+ lots(){S.deal.step='pick'},
+ back(){S.deal.step='talk'},
+ card(){const D=S.deal;pass(3);csi(1);D.step='done';D.off=1;D.good=0;D.say=C[D.i].kick?"Perfect. I'll add it to my collection of cards.":"Oh. Okay. I did come here to buy a car, but okay.";D.out=C[D.i].kick?"Good read. They were never going to buy today.":`You let ${nm(D.i)} go. Dale is already jogging over.`;if(!C[D.i].kick){S.dale++;S.today.d++}},
+ car(i){const D=S.deal,c=C[D.i],u=CARS[i],f=fit(c,u);D.car=+i;D.drove=0;D.n=0;D.bid=0;D.cut=0;D.mats=0;D.mgr=0;D.told=0;D.hid=0;pass(12);
+  if(D.seen)mood(D,-8);D.seen=1;
+  const over=!c.kick&&floor(D)>c.B+400;
+  D.say=c.kick?"Ooh. Can I sit in it? I won't touch anything. I'll touch a few things.":over?"That's a beautiful car. It's also a lot more money than I have.":f>1.3?"Oh. Oh, that's the one. I mean, it's fine. It's okay.":f>.9?"That could work. Yeah, I can see it.":f>.6?"It's not what I pictured, but keep talking.":`This is a ${TYPE[u.ty]}. Were you listening to me?`;
+  mood(D,over?-8:f>1.3?10:f>.9?5:f>.6?0:-16);D.step=u.flaw?'flaw':'show';if(D.mood<=0)walk(D)},
+ tell(){const D=S.deal;D.told=1;mood(D,-4);csi(2);D.say="Huh. Well, thanks for telling me. Most people wouldn't.";D.step='show'},
+ hide(){const D=S.deal;D.hid=1;D.say="Anything I should know about it? No? Great.";D.step='show'},
+ drive(){const D=S.deal,c=C[D.i],f=fit(c,CARS[D.car]);pass(25);D.drove=1;const r=Math.random();
+  if(r<.16){mood(D,-8);D.say="Is it supposed to have that little gas? We coasted most of the way back."}
+  else if(r<.28){mood(D,-5);D.say="Someone left the radio on a man yelling about his ex-wife. Is that Dale's station?"}
+  else if(f>.9){mood(D,14);D.say=R(["Okay, I took one more lap. Don't look at me like that.","It does the thing. When you turn. It feels good.","I already named it. That's bad for my position, isn't it?"])}
+  else{mood(D,-3);D.say="It drives. I'll give it that. It's a car that drives."}},
+ num(){const D=S.deal;D.step='price';D.ap=Math.round(CARS[D.car].p/100)*100;D.say=C[D.i].kick?"Numbers? Oh, I love numbers.":"All right. What's it going to cost me?"},
+ offer(){const D=S.deal,c=C[D.i],p=D.ap;pass(8);D.n++;
+  if(c.kick){if(D.n>1||Math.random()<.4)return walk(D,"I should be honest. I was never going to buy a car. This has been lovely, though.");mood(D,-10);D.say="Wow. And that's in dollars?";return}
+  const v=worth(D);if(p<=v){D.steal=p<v*.95;if(D.steal)csi(3);return agree(D,p)}
+  const g=(p-v)/v;if(!mood(D,-(12+g*330*c.tm)))return walk(D);
+  const lo=D.bid||v*(.86+Math.random()*.05);D.bid=Math.floor(Math.min(v,lo+(v-lo)*(D.n>1||D.bid?.42:0)+(D.n>1?100:0))/100)*100;
+  D.say=(g>.07?R(SAY.far):g>.025?R(SAY.mid):R(SAY.near))+` I'll give you ${$(D.bid)}.`},
+ take(){const D=S.deal;pass(3);agree(D,D.bid)},
+ mgr(){const D=S.deal;pass(15);D.mgr=1;if(S.lou>0){D.cut=S.lou>2?900:600;lou(-1);mood(D,14);D.say=R(["You were in there a while. I heard yelling. Was that about me?","He came to the window and shook his head at me. That's a good sign, right?"]);toast(`Lou lowered his floor by ${$(D.cut)}. He also sighed.`)}else{mood(D,4);D.say="You were gone a long time and you came back sad.";toast("Lou said no. You've used up his goodwill.")}},
+ mats(){const D=S.deal;pass(2);D.mats=1;mood(D,9);D.say="Free floor mats? The good ones? Hmm. Hmm!"},
+ hush(){const D=S.deal,c=C[D.i];pass(3);D.hush=1;if(c.kick){D.say="...Lovely quiet place, isn't it?";return}const v=worth(D);
+  if(Math.random()<.6){D.bid=Math.floor(Math.max(D.bid,v*(.955+Math.random()*.04))/100)*100;D.say=`...Fine. ${$(D.bid)}. Why did I do that? You didn't even say anything.`}else if(mood(D,-18*c.tm))D.say="Are you okay? Hello? This is making me want to leave.";else walk(D,"You're just staring at me. I'm going.")},
+ bye(){walk(S.deal,"Well. If the price drops, you have my number. Actually, you don't.")},
+ other(){const D=S.deal;D.step='pick'},
+ letgo(){const D=S.deal,c=C[D.i];if(S.day<3&&Math.random()<.65)S.bb=[...(S.bb||[]),{i:D.i,bb:1,car:D.car,price:D.price,hid:D.hid,told:D.told}];en(-3);D.step='done';D.off=1;D.good=0;D.say=`Thanks for not being pushy. I'll talk to ${c.sp}.`;D.out=S.day<3?"They might come back tomorrow. Next time, ask early who else has a say.":"It's the last day, so that's a sale for next month. Next time, ask early who else has a say."},
+ push(){const D=S.deal;pass(8);if(Math.random()<.4){D.step='fin';D.say="You know what? I'm an adult. Let's sign. Oh, I'm going to be in so much trouble."}else{csi(-4);walk(D,"I said I need to ask. Now I'm asking whether I even like this place.")}},
+ fin(h){sell(S.deal,+h)},
+ lot(){const D=S.deal;en(-4);S.deal=null;S.ph='lot';if(S.t>=END)return A.close();
+  if(S.ev<2&&S.t<END-70&&Math.random()<.55){const k=S.evs.findIndex(i=>!EV[i].ok||EV[i].ok());if(k>=0){S.ev++;S.ph='event';S.e={k:S.evs.splice(k,1)[0]}}}},
+ ev(i){const r=EV[S.e.k].c[i][2]();S.e.r=r},
+ evend(){S.ph=S.t>=END?(A.close(),S.ph):'lot'},
+ phones(){pass(40);en(-8);S.ph='lot';const r=Math.random(),i=r<.35?extra():null;S.news=i!=null?`You reached ${nm(i)}, who's walking in now.`:R(["Nineteen voicemails. One was your dentist.","A man kept you on the phone for half an hour about a car he sold in 1988.","\"Take me off your list.\" You're not sure which list."]);if(S.t>=END)A.close()},
+ lunch(){pass(25);en(26);S.lunch=1;S.news="You ate a sandwich standing up, behind a truck, in peace.";if(S.t>=END)A.close()},
+ wait(){const n=S.up.length;let k=0;do pass(10);while(!S.up.length&&S.t<END&&++k<6);if(S.up.length<=n)S.news=S.up.length?'':"You straightened the brochures. You straightened them again.";else S.news='Someone just pulled in.';if(S.t>=END)A.close()},
+ close(){S.up=[];S.q=[];S.deal=null;const d=1;S.dale+=d;S.today.d+=d;if(S.day==3){S.ph='end';settle()}else{S.ph='night';S.offer=['sleep',...shuf(NIGHT.slice(1).map(x=>x[0]).filter(x=>x=='lou'||x=='old'||!S.perks.includes(x))).slice(0,2)]}},
+ night(k){en(18);if(k=='sleep')en(35);else if(k=='lou')lou(3);else S.perks.push(k);S.day++;lou(1);S.ph='morning';setup();if(k=='old')S.q.unshift({at:0,hi:14})},
+ title(){const m=S.mute;S=fresh();S.mute=m}
+};
+function setup(){S.t=0;S.up=[];S.ev=0;S.lunch=0;S.news='';S.last=0;S.today={s:0,m:0,d:0};S.q=DAYS[S.day].arr.map(a=>({at:a?a+(Math.random()*24-12|0):0}));
+ (S.bb||[]).forEach((b,i)=>S.q.push({...b,at:40+i*110+(Math.random()*60|0)}));S.bb=[];S.q.sort((a,b)=>a.at-b.at);S.cb=null;
+ const r=S.risk.shift();if(r&&Math.random()<.7){S.cb=r;S.charge+=r.com;csi(-10)}}
+function settle(){S.risk.forEach(r=>{if(Math.random()<.7){S.charge+=r.com;csi(-8);S.late=(S.late||0)+1}});S.bonus=S.sold>=10?(S.csi>=80?1500:750):0;S.total=S.comm+S.back+S.spiff+S.bonus-S.charge;if(S.total>best){S.rec=best>0;best=S.total;try{localStorage.setItem(KEY+'b3',best)}catch(e){}}if(S.bonus)bell(),party()}
+// older saves: version 2 used prices two and a half times lower, version 1 had two fewer interruptions
+function fixOld(s){if(!s||!s.ph||s.v>=3)return s;if(s.v==2){const m=x=>Math.round((x||0)*2.5),f=x=>Math.round(x*2.5/100)*100;['comm','spiff','back','charge','last','bonus','total'].forEach(k=>{if(s[k]!=null)s[k]=m(s[k])});if(s.today)s.today.m=m(s.today.m);[s.deal,...(s.bb||[]),...(s.q||[]),...(s.up||[])].forEach(d=>{if(d)['price','bid','ap','cut'].forEach(k=>{if(d[k])d[k]=f(d[k])})});(s.risk||[]).forEach(x=>x.com=m(x.com));if(s.cb)s.cb.com=m(s.cb.com);if(s.deal)s.deal.say=C[s.deal.i].o}else{if(s.e&&s.e.k>=9)s.e.k+=2;s.evs=(s.evs||[]).map(k=>k>=9?k+2:k)}s.v=3;return s}
+function load(){try{const s=fixOld(JSON.parse(localStorage.getItem(KEY)));return s&&s.ph&&s.ph!='title'&&s.ph!='end'?s:null}catch(e){return null}}
+
+/* ---------- views ---------- */
+// a button is one line of the form; a leading "8 min" or "$20" moves to the right-hand column
+const btn=(a,l,s='',c='',off=0)=>{const m=s.match(/^((?:\$[\d,]+, )?\d+ min|\$[\d,]+)(?:[.,] ?|$)(.*)/),t=m?m[1]:'',d=m?m[2]:s;return `<button class="b ${c}" data-a="${a}" ${off?'disabled':''}><span>${l}</span>${t?`<time>${t}</time>`:''}${d?`<small>${d[0].toUpperCase()+d.slice(1)}</small>`:''}</button>`};
+const acts=(...x)=>`<div class="acts">${x.flat().join('')}</div>`,minor=(c,...x)=>`<div class="acts minor ${c}">${x.flat().join('')}</div>`;
+const bar=v=>`<span class="bar"><i class="${v<30?'low':''}" style="width:${cl(v,0,100)}%"></i></span>`;
+const talk=(n,x)=>`<div class="say" aria-live="polite"><b>${n}</b><span>${x}</span></div>`;
+const QN={use:"What will you use it for?",cur:"What are you driving now?",bud:"What do you want to spend?",who:"Who else gets a say?"};
+const mins=u=>Math.max(1,Math.round(u.w/(S.day==1?1.35:1)));
+const known=D=>{const c=C[D.i],h=k=>D.ask.includes(k),cap=x=>x[0].toUpperCase()+x.slice(1);return [
+ ['Wants',h('use')&&(c.kick?'Nothing, really':cap(c.w.map(x=>TYPE[x]).join(', maybe ')))],
+ ['Cares about',h('cur')&&(c.kick?'The weather':cap(TAG[c.tag]))],
+ ['Budget',h('bud')&&(c.kick?'None at all':`About ${$(Math.round(c.B/1000)*1000)}${c.cr?', shaky credit':''}`)],
+ ['Decides',h('who')&&(c.kick?'Not today':c.sp?`With ${c.sp}. You'll call`:'Alone')]]};
+const facts=D=>`<div class="know"><header><h3>${nm(D.i)}</h3><small>Patience${bar(D.mood)}</small></header><dl>${known(D).map(([a,b])=>`<div><dt>${a}</dt><dd ${b?'':'class="no"'}>${b||'Not asked'}</dd></div>`).join('')}</dl>${S.up.length?`<p class="warn" style="font-size:14.5px">Also waiting: ${S.up.map(u=>`${nm(u.i)} (${mins(u)} min)`).join(', ')}</p>`:''}</div>`;
+const desc=u=>u.tags.map(t=>TAG[t]).join(', '),cap=x=>x[0].toUpperCase()+x.slice(1);
+function dealPanel(D){const c=C[D.i],u=CARS[D.car];let r='';
+ if(D.step=='talk')r=`<h2>Find out what they need</h2>${acts(btn('lots',D.seen?'Show a different car':'Show them a car','12 min','go'))}${minor('',Object.keys(QN).map(k=>btn('q:'+k,QN[k],D.ask.includes(k)?'Asked':'8 min','',D.ask.includes(k))),btn('card','Hand over a card and move on','For people who are only looking'))}`;
+ if(D.step=='pick')return `<div class="top"><h2>Which car for ${nm(D.i)}?</h2>${btn('back','Keep talking')}</div>${facts(D)}<div class="cars">${CARS.map((u,i)=>[u,i]).filter(([u,i])=>!S.gone.includes(i)).sort((a,b)=>a[0].p-b[0].p).map(([u,i])=>`<button data-a="car:${i}">${V?`<img src="${V.thumbs()[i]}" alt="">`:''}<strong>${u.n}</strong><b>${$(u.p)}</b><span>${cap(TYPE[u.ty])}: ${desc(u)}</span>${u.days>60?`<em>${u.days} days on the lot</em>`:`<span>${u.days} days on the lot</span>`}</button>`).join('')}</div><div class="pg"><button data-a="pg:-1">Cheaper</button><span></span><button data-a="pg:1">Pricier</button></div>`;
+ if(D.step=='flaw')r=`<h2>One thing about this car</h2><p>${u.flaw}</p>${acts(btn('tell','Tell them','Costs a little patience, helps your reviews','go'),btn('hide','Say nothing','They may find out, and so may Lou'))}`;
+ if(D.step=='show')r=`<h2>${u.n}, ${$(u.p)}</h2><p>${cap(TYPE[u.ty])} with ${desc(u)}. ${u.days} days on the lot.</p>${acts(btn('num','Sit down and talk price','','go'),btn('drive',D.drove?'Test drive done':'Take a test drive','25 min. Great if the car suits them','',D.drove),btn('lots','Try a different car','Costs patience'))}`;
+ if(D.step=='price'){const f=floor(D),mx=Math.round(u.p/100)*100;D.ap=cl(D.ap,f,mx);
+  r=`<div class="sq"><div><small>Sticker price</small><span>${$(u.p)}</span></div><div><small>${nm(D.i)} offers</small><span class="pen ${D.bid?'':'none'}">${D.bid?$(D.bid):'nothing yet'}</span></div><div><small>Your price</small><span class="pen" id="ap">${$(D.ap)}</span></div><div><small>Your cut${old(D)?'<i style="font-style:normal">, plus $300 for old stock</i>':''}</small><span id="cut">${$(cut(D,D.ap))}</span></div></div>
+  <div class="sl"><button data-a="dn" aria-label="Lower your price">−</button><input id="price" type="range" min="${f}" max="${mx}" step="100" value="${D.ap}" aria-label="Your price"><button data-a="upp" aria-label="Raise your price">+</button></div><p class="fine opt">Lou won't go below ${$(f)}.</p>
+  ${acts(btn('offer','Offer this price','8 min','go'))}${minor('two',D.bid?btn('take',`Accept ${$(D.bid)}`,D.bid<f?"Below Lou's floor":`You make ${$(cut(D,D.bid))}`,'',D.bid<f):'',btn('mgr','"Let me talk to my manager"',D.mgr?'Done':'15 min. Lowers the floor','',D.mgr),btn('mats','Throw in floor mats',D.mats?'Done':'$150','',D.mats),btn('hush','Say nothing and wait',D.hush?'Done':'Could go either way','',D.hush||!D.bid),btn('other','Try a different car','Costs patience'),btn('bye','Let them go'))}`}
+ if(D.step=='spouse')r=`<h2>${$(D.price)}, if ${c.sp} agrees</h2><p>You never asked who else gets a say.</p>${acts(btn('letgo','Let them go home and talk','They may come back tomorrow','go'),btn('push','Push for a signature today','Risky, and hard on your reviews'))}`;
+ if(D.step=='fin')r=`<h2>Agreed at ${$(D.price)}</h2><p>One room left: finance, where Rhonda has a binder of add-ons.</p>${acts(btn('fin:1','Go in and explain every add-on','60 min. Steady pay, better reviews','go'),btn('fin:0','Wave and leave them with Rhonda','40 min. Pay varies, reviews may suffer'))}`;
+ if(D.step=='done')r=`<h2>${D.good?'Sold. Ring the bell':'No sale'}</h2><p>${D.out}</p>${acts(btn('lot','Back to the lot','','go'))}`;
+ return facts(D)+r}
+const MB=()=>`<button id="mute" data-a="mute" aria-label="Sound" aria-pressed="${!S.mute}" title="Sound ${S.mute?'off':'on'}"><svg width="24" height="24" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M4 10v6h4l6 5V5l-6 5z" fill="currentColor" stroke-linejoin="miter"/><path d="${S.mute?'M18 10l6 6M24 10l-6 6':'M18 9q3 4 0 8M21.5 6q5 7 0 14'}"/></svg></button>`;
+let V=null,sk='';
+const net=()=>S.comm+S.back+S.spiff-S.charge;
+let pg=0;
+// every page has to fit its window: tighten the form a step at a time until it does
+function fitPage(){const A=el('app'),P=el('panel'),H=A.clientHeight-el('hud').offsetHeight,pk=A.classList.contains('pick');
+ for(let n=0;n<5;n++){for(let k=1;k<5;k++)A.classList.toggle('f'+k,n>=k);A.style.setProperty('--cap',Math.round(H*(pk?.78:[.58,.64,.72,.8,.86][n]))+'px');if(pk?A.clientWidth>=560&&H>[640,440,0][Math.min(n,2)]||n==2:P.scrollHeight<=P.clientHeight+1)break}
+ if(pk)sheet(P);
+ const y=document.querySelector('.say');if(y){y.classList.remove('sm');y.classList.toggle('sm',y.scrollHeight-parseFloat(getComputedStyle(y).paddingTop)>el('scene').clientHeight*.48)}}
+function sheet(P){const G=P.querySelector('.cars'),B=[...G.children],F=P.querySelector('.pg'),n=B.length,W=G.clientWidth;let best;
+ // picture cards when they all fit on one page, otherwise whichever layout needs fewer pages
+ for(const row of [0,1]){const cols=row?Math.max(1,Math.min(3,Math.floor(W/250))):Math.max(2,Math.min(6,Math.floor(W/156))),h=row?(W/cols<320?86:68):158;if(!row&&G.clientHeight<h)continue;
+  F.classList.remove('on');let R=Math.max(1,Math.floor(G.clientHeight/h));if(cols*R<n){F.classList.add('on');R=Math.max(1,Math.floor(G.clientHeight/h))}else R=Math.ceil(n/cols);
+  if(!row&&G.clientHeight/R<148)continue;const L=Math.ceil(n/(cols*R));if(!best||L<best.L)best={row,cols,R,L}}
+ const {row,cols,R,L}=best,per=cols*R;G.classList.toggle('rows',!!row);F.classList.toggle('on',L>1);
+ pg=Math.max(0,Math.min(L-1,pg));B.forEach((b,i)=>b.hidden=Math.floor(i/per)!=pg);
+ G.style.gridTemplate=`repeat(${R},minmax(0,1fr))/repeat(${cols},minmax(0,1fr))`;F.children[1].textContent=`Page ${pg+1} of ${L}`;F.children[0].disabled=!pg;F.children[2].disabled=pg==L-1}
+let ft;addEventListener('resize',()=>{cancelAnimationFrame(ft);ft=requestAnimationFrame(fitPage)});document.fonts?.ready.then(fitPage);
+function render(){const D=S.deal,T=S.ph,rent=cl(Math.round(net()/RENT*100),0,100);
+ el('hud').innerHTML=T=='title'?`<div class="name">Lou Fontaine Motors</div>${MB()}`:
+ `<div class="day"><small>${DAYS[S.day].d} Oct</small><b>${T=='morning'?'8:30 am':clock(S.t)}</b></div><div><small>Sold</small><b>${S.sold} of 10</b></div><div><small>Earned</small><b>${$(net())}</b></div><div class="m"><small>Energy</small>${bar(S.en)}</div><div class="m"><small>Reviews ${Math.round(S.csi)}</small>${bar(S.csi)}</div><div class="m"><small>Goodwill</small>${bar(S.lou*20)}</div><div class="m"><small>Rent ${rent}%</small>${bar(rent)}</div>${MB()}`;
+ const k=T=='night'||T=='end'?'night':T=='title'?'late':S.day==1?(S.t>=500?'dusk':'rain'):S.t<150?'am':S.t<390?'noon':S.t<510?'late':'dusk',ppl=[];let car=null,line='',cheer=0;
+ let st='',p='';const say=(n,x)=>{line=x;st=talk(n,x)};
+ if(T=='title'){const s=load();ppl.push({who:YOU,m:'n',x:-1.55,z:1.9},{who:LOU,m:'a',x:1.5,z:1.6},{who:DALE,m:'h',x:2.3,z:.8});
+  p=`<h1>Month end</h1><p>You sell shiny cars on commission under very flattering lights. You owe ${$(RENT)} in back rent, it's due when the month ends, and Lou still calls you by the last person's name. Sell ten cars in four days.</p>${acts(s?btn('cont','Continue',`${DAYS[s.day].d}, ${s.sold} sold`,'go'):'',btn('new',s?'Start over':'Clock in','',s?'':'go'))}${best?`<p style="margin-top:12px;font-weight:600">Best paycheck so far: ${$(best)}</p>`:''}
+  ${btn('how','How to play','','howb')}<ul class="how"><li><b>Listen first</b><span>Questions reveal what they want, what they'll spend and who decides.</span></li><li><b>Match the car</b><span>People pay more for one that suits them. Nobody pays over their budget.</span></li><li><b>Haggle</b><span>You keep a quarter of the profit. The house keeps the rest, and the coffee. Push too hard and they walk.</span></li><li><b>Watch the clock</b><span>Everything takes time, and Dale takes anyone you leave waiting.</span></li></ul><p class="fine" style="margin-top:8px">Characters: Microsoft Rocketbox library, MIT licence.</p>`}
+ if(T=='morning'){const d=DAYS[S.day];say('Lou, sales manager',d.x);ppl.push({who:LOU,m:S.day==3?'a':'n'});p=`<h2>${d.h}</h2><p>${d.m}</p>${S.cb?`<p class="warn">${S.cb.n} found out what you didn't mention about the ${CARS[S.cb.car].n}. You lose the ${$(S.cb.com)} commission, and the review is long.</p>`:''}${acts(btn('open','Open the doors','','go'))}`}
+ if(T=='lot'){S.up.forEach(u=>ppl.push({who:C[u.i].k,m:u.w/u.max<.35?'a':'n',x:[0,-1.75,1.75][u.x],z:1.6,tag:'tag'+u.x,fresh:!u.seen}));S.up.forEach(u=>u.seen=1);
+  st=S.up.map(u=>`<button class="up" id="tag${u.x}" data-a="greet:${u.x}" style="left:${[50,20,80][u.x]}%" aria-label="Greet ${nm(u.i)}"><span>${nm(u.i)}${bar(u.w/u.max*100)}</span></button>`).join('');
+  p=`<h2>${S.up.length?"Who's first?":'The lot is quiet'}</h2>${S.news?`<p>${S.news}</p>`:''}${S.up.length?acts(S.up.map(u=>btn('greet:'+u.x,`Greet ${nm(u.i)}`,u.bb?'Back from yesterday, ready to talk':C[u.i].d,'go').replace('</button>',`<time>waits ${mins(u)} min</time></button>`))):''}${minor('',btn('wait','Wait by the door','Until someone new shows up'),btn('lunch',S.lunch?'Lunch eaten':'Eat lunch','25 min. Restores energy','',S.lunch),btn('phones','Call old leads','40 min. Might bring someone in','',S.up.length>2))}`}
+ if(T=='deal'){const m=D.step=='done'?(D.good?'h':D.mood<=0?'a':'s'):D.mood>62?'h':D.mood<32?'a':'n';say(nm(D.i),D.say);cheer=D.step=='done'&&D.good;ppl.push({who:C[D.i].k,m});car=D.car!=null&&D.step!='pick'?D.car:null;p=dealPanel(D)}
+ if(T=='event'){const e=EV[S.e.k],w={lou:LOU,dale:DALE,rhonda:RHONDA}[e.w]||e.w.k;say(e.n||e.w.n,e.x);ppl.push({who:w,m:w=='angry'?'a':w=='rhonda'?'s':w=='buyer'||w=='survey'||w==DALE?'h':'n'});p=S.e.r?`<h2>That's handled</h2><p>${S.e.r}</p>${acts(btn('evend','Back to the lot','','go'))}`:`<h2>Something came up</h2>${acts(e.c.map((c,i)=>btn('ev:'+i,c[0],typeof c[1]=='function'?c[1]():c[1])))}`}
+ if(T=='night'){const t=S.today;ppl.push({who:YOU,m:t.s>2?'h':t.s?'n':'s'});say('You',t.s>2?"The showroom floor is Italian tile. I can feel it through my left shoe. Great day.":t.s?"I said 'undercoating' forty times today. My mother asked what I did and I said 'help people.'":"Nobody bought a car. One man took my pen. It had my name on it, so at least some of me got out.");
+  p=`<h2>${t.s} sold today, ${$(t.m)} earned</h2><p>${t.d?`Dale sold ${t.d}.`:'Dale sold nothing and whistled the whole time.'} You need ${Math.max(0,10-S.sold)} more in ${3-S.day} ${S.day==2?'day':'days'}. You're ${$(Math.max(0,RENT-net()))} short on rent. What do you do tonight?</p>${acts(S.offer.map(k=>{const n=NIGHT.find(x=>x[0]==k);return btn('night:'+k,n[1],n[2])}))}`}
+ if(T=='end'){const s=S.sold,win=s>=10,paid=S.total>=RENT;ppl.push({who:win?LOU:DALE,m:win?'n':'h'});say(win?'Lou':'Dale',win?(s>=13?`${s} cars. They're putting your photo on the wall next to the last star's. Nobody remembers his name. The number is zero again on Monday.`:`You hit it. Corporate looked at that and decided ten was too easy. It's twelve next month. Congratulations.`):`Tough month, buddy. I've been there. I slept in the demo van for a while. Heated seats. Nobody noticed. Nobody notices anything.`);
+  const L=(a,b,c='')=>b=='$0'?'':`<p><span>${a}</span><span class="${c}">${b}</span></p>`;p=`<h2>${win?(s>=13?'Salesperson of the month':'You made the number'):s>=8?'So close to the bonus':'Rough month'}</h2><p>You sold ${s} ${s==1?'car':'cars'}. Dale sold ${S.dale}. ${win&&S.csi<80?'Your reviews were under 80, so Lou paid half the bonus.':''} ${S.late?'A customer found out what you left unsaid and took the car back.':''} ${S.rec?'This is your best paycheck yet.':''}</p><p style="margin-top:8px;font-weight:600">${paid?`Rent is paid, with ${$(S.total-RENT)} left. You stand in the good cheese aisle for a while, then go home.`:`You're ${$(RENT-S.total)} short on rent. ${S.gone.includes(13)?'Dale offers you his couch, at a weekly rate.':"The used Cul-de-Sac is still on the lot, and the back seats fold flat."}`}</p>${acts(btn('new','Work another month','','go'),btn('title','Back to the title'))}<div class="stub"><h3>Pay stub</h3>${L('Commission',$(S.comm))}${L('Finance',$(S.back))}${L('Old-stock bonuses',$(S.spiff))}${L('Ten-car bonus',$(S.bonus))}${L('Taken back',$(-S.charge),S.charge?'bad':'')}${L('Rent owed',$(-RENT))}${L(paid?'Left over':'Still short',$(Math.abs(S.total-RENT)),'pen')}</div>`}
+ if(st!=sk){sk=st;el('stage').innerHTML=st}
+ if(V){const n=S.sold,sign=T=='title'?['Month end','Ten cars or else']:T=='morning'?[S.day==3?'Last day':4-S.day+' days left','You deserve debt']:T=='end'?(n>=10?['Well done','Now do it again']:['Now hiring','Your job']):[n+' sold',n<10?10-n+' to go':'Please keep going'];
+  V.set({mode:T=='lot'||T=='title'?T:'deal',sky:k,gone:S.gone,people:ppl,car,sign,line,cheer});V.place();
+  // fetch whoever is coming next while there is time
+  const nx=T=='morning'||T=='lot'||T=='title'?[...S.q.map(q=>q.i).filter(i=>i!=null),...S.pool].slice(0,T=='title'?1:2).map(i=>C[i].k):[];if(nx.length)setTimeout(()=>V&&V.next(nx),1500)}
+ const P=el('panel'),pk=T=='deal'&&D.step=='pick';P.innerHTML=p;P.scrollTop=0;if(!pk)pg=0;el('app').classList.toggle('pick',pk);fitPage();
+ if(T!='title')try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+}
+function setP(v){const D=S.deal,i=el('price');D.ap=cl(v,+i.min,+i.max);i.value=D.ap;el('ap').textContent=$(D.ap);el('cut').textContent=$(cut(D,D.ap))}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const [a,x]=b.dataset.a.split(':');
+ if(a=='dn'||a=='upp')return setP(S.deal.ap+(a=='dn'?-100:100));
+ if(a=='pg'){pg+=+x;return fitPage()}
+ if(a=='how'){b.firstChild.textContent=el('app').classList.toggle('howon')?'Back':'How to play';return fitPage()}
+ el('app').classList.remove('howon');const inP=el('panel').contains(b)||el('stage').contains(b);beep([a=='offer'?440:520,0,'square',.05]);A[a](x);render();if(inP)el('panel').focus({preventScroll:true})});
+document.addEventListener('input',e=>{if(e.target.id=='price')setP(+e.target.value)});
+function start(d){try{const g=k=>+localStorage.getItem(KEY+k)||0;best=Math.max(g('b3'),g('b'),Math.round(g('b2')*2.5))}catch(e){}S=d&&d.ph?fixOld(d):fresh();render()}
+window.claude?.hot?.snapshot(()=>S);
+if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data);
+// the 3D lot arrives when it's ready; the game is playable without it
+import('./scene.js').then(m=>{el('wait').remove();V=m.makeYard(el('back'),CARS,()=>V&&V.place());if(V){V.set&&(sk='');render()}}).catch(e=>{el('wait')?.remove();console.warn('3D scene unavailable:',e.message)});
+}
+</script></body></html>
